@@ -2,7 +2,7 @@
 # formato: data | valor | nota
 # por treino: 5 €
 # meta 1: Cinta Garmin | 200 € | por comprar
-# meta 2: Relógio Garmin 270 | 450 € | por comprar
+# meta 2: Relógio Garmin 370 | 450 € | por comprar
 
 
 # total: 0 treinos, 0 €

@@ -4,7 +4,7 @@ Pequena app (PWA) para juntar dinheiro com treino: cada treino de reforço muscu
 O dinheiro enche as metas por ordem:
 
 1. Cinta Garmin: 200 €
-2. Relógio Garmin 270: 450 €
+2. Relógio Garmin 370: 450 €
 
 Total: 650 €, ou seja 130 treinos. Nomes, preços, ordem e valor por treino mudam-se em «Definições das metas».
 

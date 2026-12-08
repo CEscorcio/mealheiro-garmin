@@ -1,6 +1,6 @@
 // Service worker do Mealheiro Garmin: permite abrir a app sem internet.
 // Ao mudar ficheiros da app, aumenta VERSION para os telemóveis receberem a versão nova.
-const VERSION = 'mealheiro-v2';
+const VERSION = 'mealheiro-v3';
 const CORE = [
   './',
   './index.html',

@@ -95,7 +95,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 `;
 const st=document.createElement('style');st.textContent=CSS2;document.head.appendChild(st);
 
-const DEF=()=>({v:2,per:5,goals:[{name:'Cinta Garmin',price:200,kind:'cinta',bought:null},{name:'Relógio Garmin 270',price:450,kind:'relogio',bought:null}],sessions:[]});
+const DEF=()=>({v:2,per:5,goals:[{name:'Cinta Garmin',price:200,kind:'cinta',bought:null},{name:'Relógio Garmin 370',price:450,kind:'relogio',bought:null}],sessions:[]});
 const LS='mealheiro-garmin-v2',BK='mealheiro-garmin-bk';let ghOpen=false,pendingDel=null,bkOpen=false,setOpen=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' €';
