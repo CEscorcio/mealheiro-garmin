@@ -1,0 +1,10 @@
+{
+  "por_treino": 5,
+  "metas": [
+    {"nome": "Cinta Garmin", "preco": 200, "tipo": "cinta", "comprado": null},
+    {"nome": "Relógio Garmin 370", "preco": 450, "tipo": "relogio", "comprado": null}
+  ],
+  "treinos": [
+  ],
+  "total": {"treinos": 0, "euros": 0}
+}

@@ -185,17 +185,6 @@ function render(){
     <h2 class="sec">Treinos registados</h2>
     ${sorted.length?`<ul class="log">${sorted.map((s,k)=>`<li><span class="n nums">#${sorted.length-k}</span><span><b>${esc(fmt(s.d))}</b>${s.note?` <span class="note">· ${esc(s.note)}</span>`:''}</span><span class="val nums">+${eur(s.v)}</span><button class="del${pendingDel===s.i?' sure':''}" data-i="${s.i}">${pendingDel===s.i?'Confirmar':'Remover'}</button></li>`).join('')}</ul>`:`<p class="empty">Ainda não há treinos. O primeiro reforço muscular acende o primeiro gomo da cinta.</p>`}
   </div></section>
-  <section class="band" style="padding-top:0"><details id="setd"${setOpen?' open':''}>
-    <summary>Definições das metas</summary>
-    <form id="cfg"><div class="set">
-      ${S.goals.map((g,i)=>`<h3>Meta ${i+1}</h3>
-      <div><label for="gn${i}">Nome</label><input class="in" id="gn${i}" value="${esc(g.name)}" maxlength="40"></div>
-      <div><label for="gp${i}">Preço (€)</label><input class="in" id="gp${i}" type="number" min="1" step="0.01" value="${g.price}"></div>`).join('')}
-      <h3>Contribuição</h3>
-      <div><label for="cs">Por treino (€)</label><input class="in" id="cs" type="number" min="0.5" step="0.5" value="${c.per}"></div>
-    </div>
-    <div class="row"><button class="ghost" type="submit">Guardar definições</button>${S.goals.length>1?`<button class="ghost" type="button" id="swap">Trocar a ordem das metas</button>`:''}</div></form>
-  </details></section>
   <section class="band" style="padding-top:0"><details id="bkd"${bkOpen?' open':''}>
     <summary>Exportar e cópia de segurança</summary>
     <p class="sub" style="margin:0">Copia os teus registos para uma nota ou email. A cópia de segurança serve para restaurar tudo aqui, se algum dia for preciso.</p>
@@ -208,7 +197,7 @@ function render(){
   </details></section>
   <section class="band" style="padding-top:0"><details id="ghd"${ghOpen?' open':''}>
     <summary>Ligação ao GitHub (dados.txt)</summary>
-    <p class="sub" style="margin:0">Cada treino é escrito em <a href="https://github.com/${REPO}/blob/${BRANCH}/${FILE}">${FILE}</a> no repositório ${REPO}, com o dia e o valor. Assim os dados ficam guardados lá e aparecem em qualquer dispositivo.</p>
+    <p class="sub" style="margin:0">Cada treino é escrito em <a href="https://github.com/${REPO}/blob/${BRANCH}/${FILE}">${FILE}</a> no repositório ${REPO}, com o dia e o valor. Assim os dados ficam guardados lá e aparecem em qualquer dispositivo. As metas (nome, preço, ordem) e o valor por treino mudam-se nesse ficheiro, diretamente no GitHub.</p>
     <form id="ghf"><div class="set" style="grid-template-columns:minmax(0,1fr)">
       <div><label for="tok">Token do GitHub (Contents: read and write, só neste repositório)</label><input class="in" id="tok" type="password" autocomplete="off" placeholder="${getTok()?'•••••• guardado neste dispositivo':'github_pat_…'}"></div>
     </div><div class="row"><button class="ghost" type="submit">Guardar token</button>${getTok()?'<button class="ghost" type="button" id="tokDel">Apagar token deste dispositivo</button><button class="ghost" type="button" id="syncNow">Sincronizar agora</button>':''}</div></form>
@@ -233,20 +222,11 @@ function bind(){
     if(pendingDel===i){S.sessions.splice(i,1);pendingDel=null;render();flash('Treino removido.');save()}
     else{pendingDel=i;render()}
   }));
-  $('setd').addEventListener('toggle',e=>{setOpen=e.target.open});
   $('bkd').addEventListener('toggle',e=>{bkOpen=e.target.open});
   $('ghd').addEventListener('toggle',e=>{ghOpen=e.target.open});
   $('ghf').addEventListener('submit',e=>{e.preventDefault();const t=$('tok').value.trim();if(!t)return;setTok(t);sync.msg='A ligar ao GitHub…';render();pull(true)});
   const td=$('tokDel');if(td)td.addEventListener('click',()=>{setTok('');sync.msg='';render()});
   const sn=$('syncNow');if(sn)sn.addEventListener('click',()=>pull(true));
-  $('cfg').addEventListener('submit',e=>{
-    e.preventDefault();
-    S.goals.forEach((g,i)=>{g.name=$('gn'+i).value.trim()||g.name;g.price=Math.max(1,+$('gp'+i).value||g.price)});
-    S.per=Math.max(0.5,+$('cs').value||5);
-    render();flash('Definições guardadas.');save();
-  });
-  const sw=$('swap');
-  if(sw)sw.addEventListener('click',()=>{S.goals.reverse();render();flash('Ordem trocada: '+S.goals.map(g=>g.name).join(' → '));save()});
   const b=$('bought');
   if(b)b.addEventListener('click',()=>{
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar compra';return}
@@ -289,7 +269,7 @@ function save(){
 }
 
 /* ---------- GitHub: dados.txt ---------- */
-const REPO='CEscorcio/mealheiro-garmin',BRANCH='main',FILE='dados.txt',TOK='mealheiro-garmin-token',DIRTY='mealheiro-garmin-dirty',SHA='mealheiro-garmin-sha';
+const REPO='CEscorcio/mealheiro-garmin',BRANCH='main',FILE='dados.json',TOK='mealheiro-garmin-token',DIRTY='mealheiro-garmin-dirty',SHA='mealheiro-garmin-sha';
 const API=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
 const sync={msg:'',busy:false};let pushTimer=null;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
@@ -303,27 +283,22 @@ function syncLine(){
 }
 function setSync(m){sync.msg=m;const e=document.getElementById('sync');if(e)e.textContent=m||syncLine()}
 const num=v=>(Math.round(v*100)/100).toFixed(2).replace(/\.00$/,'').replace('.',',');
-function toTxt(){
-  const L=['# Mealheiro Garmin: um treino de reforço muscular por linha','# formato: data | valor | nota',`# por treino: ${num(S.per)} €`];
-  S.goals.forEach((g,i)=>L.push(`# meta ${i+1}: ${g.name} | ${num(g.price)} € | ${g.bought?'comprado '+g.bought:'por comprar'}`));
-  L.push('');
-  S.sessions.map((s,i)=>({...s,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i)
-    .forEach(s=>L.push(`${s.d} | ${num(s.v)} €${s.note?' | '+s.note:''}`));
-  const tot=S.sessions.reduce((a,s)=>a+s.v,0);
-  L.push('',`# total: ${S.sessions.length} treinos, ${num(tot)} €`);
-  return L.join('\n')+'\n';
+/* dados.json: metas e valor por treino editam-se à mão no GitHub; os treinos são escritos pela app */
+function toJson(){
+  const q=JSON.stringify;
+  const metas=S.goals.map(g=>`    {"nome": ${q(g.name)}, "preco": ${g.price}, "tipo": ${q(g.kind)}, "comprado": ${q(g.bought||null)}}`);
+  const treinos=S.sessions.map((s,i)=>({...s,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i)
+    .map(s=>`    {"data": ${q(s.d)}, "valor": ${s.v}${s.note?`, "nota": ${q(s.note)}`:''}}`);
+  const tot=Math.round(S.sessions.reduce((a,s)=>a+s.v,0)*100)/100;
+  return `{\n  "por_treino": ${S.per},\n  "metas": [\n${metas.join(',\n')}\n  ],\n  "treinos": [\n${treinos.join(',\n')}${treinos.length?'\n':''}  ],\n  "total": {"treinos": ${S.sessions.length}, "euros": ${tot}}\n}\n`;
 }
-function fromTxt(t){
-  const d={per:S.per,goals:[],sessions:[]};
-  for(const raw of t.split(/\r?\n/)){
-    const l=raw.trim();if(!l)continue;
-    let m;
-    if((m=l.match(/^#\s*por treino:\s*([\d.,]+)/i)))d.per=+m[1].replace(',','.');
-    else if((m=l.match(/^#\s*meta\s*\d+:\s*(.*?)\s*\|\s*([\d.,]+)\s*€?\s*\|\s*(.*)$/i))){const b=m[3].match(/\d{4}-\d{2}-\d{2}/);d.goals.push({name:m[1],price:+m[2].replace(',','.'),kind:/rel[oó]gio/i.test(m[1])?'relogio':'cinta',bought:b?b[0]:null})}
-    else if((m=l.match(/^(\d{4}-\d{2}-\d{2})\s*\|\s*([\d.,]+)\s*€?\s*(?:\|\s*(.*))?$/)))d.sessions.push({d:m[1],v:+m[2].replace(',','.'),note:m[3]||''});
-  }
-  if(!d.goals.length)d.goals=S.goals;
-  return normalize(d);
+function fromJson(t){
+  let j;try{j=JSON.parse(t)}catch(e){return null}
+  if(!j||!Array.isArray(j.metas)||!j.metas.length)return null;
+  const per=+j.por_treino>0?+j.por_treino:5;
+  return normalize({per,
+    goals:j.metas.map(m=>({name:m&&m.nome,price:m&&m.preco,kind:m&&m.tipo||(/rel[oó]gio/i.test(m&&m.nome||'')?'relogio':'cinta'),bought:m&&m.comprado})),
+    sessions:(Array.isArray(j.treinos)?j.treinos:[]).filter(x=>x&&x.data).map(x=>({d:x.data,v:+x.valor>0?+x.valor:per,note:x.nota||''}))});
 }
 const b64e=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -342,7 +317,7 @@ async function pull(force){
   try{
     const rem=await getRemote();
     if(isDirty()){sync.busy=false;if(getTok()){ls(SHA,rem.sha||null);return push()}setSync('');return}
-    if(rem.text!==null){const n=fromTxt(rem.text);if(n){S=n;ls(LS,JSON.stringify(S));ls(SHA,rem.sha);ls(DIRTY,null);pendingDel=null;render()}}
+    if(rem.text!==null){const n=fromJson(rem.text);if(!n){sync.busy=false;setSync('O dados.json no GitHub tem um erro de formato. Corrige-o lá (vírgulas, aspas) e volta a abrir a app.');return}S=n;ls(LS,JSON.stringify(S));ls(SHA,rem.sha);ls(DIRTY,null);pendingDel=null;render()}
     else if(getTok()){sync.busy=false;ls(SHA,null);return push()}
     setSync(force?'Sincronizado com o GitHub.':'');
   }catch(e){setSync(e.message==='token'?'O token do GitHub não é válido ou expirou.':'Não foi possível ler os dados do GitHub agora.')}
@@ -355,11 +330,20 @@ async function push(retry){
   if(sync.busy){schedulePush();return}
   sync.busy=true;
   try{
+    /* metas e valor por treino vêm do GitHub (editados à mão); treinos e compras vêm desta app */
+    const rem=await getRemote();
+    if(rem.text!==null){
+      const n=fromJson(rem.text);
+      if(!n){setSync('O dados.json no GitHub tem um erro de formato. Corrige-o lá antes de enviar treinos.');sync.busy=false;return}
+      const bought=new Map(S.goals.filter(g=>g.bought).map(g=>[g.name,g.bought]));
+      S.per=n.per;S.goals=n.goals.map(g=>({...g,bought:g.bought||bought.get(g.name)||null}));
+      ls(LS,JSON.stringify(S));render();
+    }
     const last=S.sessions[S.sessions.length-1];
-    const body={message:last?`Treino ${last.d} (+${num(last.v)} €) · total ${num(S.sessions.reduce((a,s)=>a+s.v,0))} €`:'Atualiza dados',content:b64e(toTxt()),branch:BRANCH};
-    const sha=ls(SHA);if(sha)body.sha=sha;
+    const body={message:last?`Treino ${last.d} (+${num(last.v)} €) · total ${num(S.sessions.reduce((a,s)=>a+s.v,0))} €`:'Atualiza dados',content:b64e(toJson()),branch:BRANCH};
+    if(rem.sha)body.sha=rem.sha;
     const r=await fetch(API,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if((r.status===409||r.status===422)&&!retry){const rem=await getRemote();ls(SHA,rem.sha||null);sync.busy=false;return push(true)}
+    if((r.status===409||r.status===422)&&!retry){sync.busy=false;return push(true)}
     if(r.status===401||r.status===403)throw new Error('token');
     if(!r.ok)throw new Error('http '+r.status);
     const j=await r.json();ls(SHA,j.content&&j.content.sha);ls(DIRTY,null);
