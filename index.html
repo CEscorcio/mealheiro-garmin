@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mealheiro Garmin</title>
+<meta name="description" content="5 € por cada treino de reforço muscular até comprar a cinta e o relógio Garmin.">
+<meta name="theme-color" content="#1f45ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mealheiro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: enérgico mas limpo, como um ecrã de treino
+   IDEA: o próprio equipamento é o mealheiro — cada treino acende um gomo da correia
+   PICTURE: a correia da cinta (sensor ao centro) e a bracelete do relógio (mostrador redondo), enchidas por ordem
+   COLOUR and TYPE: campo azul eléctrico, correia grafite, gomos laranja, verde quando pago; Barlow Condensed + Barlow
+   LAYOUT: título-resultado, correias em faixa azul a toda a largura, botão grande, números, histórico */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#10131a,#eef1f8);--mute:light-dark(#5b6272,#9aa3b8);--line:light-dark(#e3e6ee,#232a40);--card:light-dark(#f4f6fb,#131a30);--blue:light-dark(#1f45ff,#1a37c9);--strap:#1b1e27;--seg:#2c313e;--hot:#ff5a2e;--ok:#14b87a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}.wrap{max-width:1000px;margin:0 auto}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.nums{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="app-js">
+{
+const CSS2=`
+.top h1{font-size:clamp(32px,6vw,52px)}.top h1 em{font-style:normal;color:var(--hot)}
+.sub{color:var(--mute);margin:8px 0 0}
+.field{background:var(--blue);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px);display:grid;gap:clamp(28px,4vw,44px)}
+.goal{max-width:1000px;width:100%;margin:0 auto}
+.ghead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-bottom:14px;font-size:15px;color:#dfe5ff}
+.ghead b{font-family:"Barlow Condensed";font-size:24px;color:#fff;font-weight:700}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;margin-left:8px;vertical-align:3px;background:rgba(255,255,255,.18);color:#fff}
+.tag.ok{background:var(--ok);color:#04150d}.tag.now{background:var(--hot)}
+.strap{display:flex;align-items:center}
+.half{flex:1;display:flex;gap:3px;background:var(--strap);padding:8px;height:60px;box-shadow:0 10px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.08)}
+.half.l{border-radius:30px 6px 6px 30px}.half.r{border-radius:6px 30px 30px 6px}
+.relogio .half{height:46px;border-radius:10px}
+.seg{flex:1;border-radius:5px;background:var(--seg);transition:background .4s}
+.seg.on{background:var(--hot);box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+.seg.done{background:var(--ok)}
+.pod{flex:none;width:clamp(100px,20vw,140px);aspect-ratio:1/1.05;margin:0 -4px;z-index:1;border-radius:34%;background:linear-gradient(160deg,#3a4050,#15171e);display:grid;place-items:center;text-align:center;box-shadow:0 14px 0 rgba(0,0,0,.22),inset 0 3px 0 rgba(255,255,255,.12)}
+.relogio .pod{aspect-ratio:1;border-radius:50%;border:7px solid #4a5163;background:radial-gradient(circle at 40% 35%,#262b38,#0c0e13)}
+.pod .big{font-size:clamp(26px,5vw,40px);color:#fff}.pod small{display:block;color:#aab2c4;font-size:13px}
+.done-g .pod{outline:4px solid var(--ok);outline-offset:3px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:20px;font-size:14px;color:#dfe5ff}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;max-width:1000px;margin:0 auto}
+.go{background:var(--hot);color:#fff;font-size:19px;min-height:60px;border-radius:16px;box-shadow:0 5px 0 #c23b14}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #c23b14}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.in{width:100%;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px}
+.add .in{background:var(--card)}
+.addrow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:1000px;margin:0 auto}
+.stat{background:var(--card);border-radius:14px;padding:14px 16px}.stat .big{font-size:30px}.stat span{color:var(--mute);font-size:14px}
+.win{max-width:1000px;margin:0 auto 14px;background:var(--ok);color:#04150d;border-radius:18px;padding:22px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.win h2{font-size:clamp(28px,5vw,40px)}.win p{margin:4px 0 0}
+.win button{background:#04150d;color:#fff}
+h2.sec{font-size:28px;margin-bottom:12px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.log .n{font-family:"Barlow Condensed";font-weight:700;color:var(--mute);width:2.6em}
+.log .note{color:var(--mute);overflow-wrap:anywhere}
+.del{background:transparent;color:var(--mute);padding:0 10px}.del.sure{background:var(--hot);color:#fff}
+.empty{color:var(--mute);background:var(--card);border-radius:14px;padding:18px}
+details{max-width:1000px;margin:0 auto;background:var(--card);border-radius:14px;padding:4px 16px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;padding:8px 0}
+.set h3{grid-column:1/-1;margin:8px 0 0;font-size:15px}
+.ghost{background:transparent;border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;padding:8px 0 14px}
+.msg{font-size:14px;color:var(--mute);max-width:1000px;margin:10px auto 0;min-height:1.4em}
+.bk-area{width:100%;min-height:120px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font:14px/1.45 ui-monospace,Menlo,monospace;resize:vertical;color:inherit}
+.bk-msg{font-size:14px;color:var(--mute);min-height:1.4em;margin:0 0 12px}
+.remind{max-width:1000px;margin:0 auto 16px;background:var(--card);border-left:4px solid var(--hot);border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.hint{max-width:1000px;margin:0 auto;color:var(--mute);font-size:14px}
+.bk-sure{background:var(--hot)!important;color:#fff;border-color:var(--hot)!important}
+@media(max-width:600px){.row button{flex:1 1 100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.add{grid-template-columns:1fr}.set{grid-template-columns:1fr}.half{height:48px;gap:2px;padding:6px}.relogio .half{height:38px}.log li{grid-template-columns:auto minmax(0,1fr) auto}.log .val{display:none}}
+`;
+const st=document.createElement('style');st.textContent=CSS2;document.head.appendChild(st);
+
+const DEF=()=>({v:2,per:5,goals:[{name:'Cinta Garmin',price:200,kind:'cinta',bought:null},{name:'Relógio Garmin 270',price:450,kind:'relogio',bought:null}],sessions:[]});
+const LS='mealheiro-garmin-v2',BK='mealheiro-garmin-bk';let ghOpen=false,pendingDel=null,bkOpen=false,setOpen=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' €';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const pd=d=>new Date(d+'T00:00:00');
+const fmt=d=>pd(d).toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'});
+const longD=ms=>new Date(ms).toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
+const okDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+
+/* aceita o formato novo e o antigo (uma só meta) */
+function normalize(d){
+  if(!d||!Array.isArray(d.sessions)||!d.sessions.every(s=>s&&okDate(s.d)))return null;
+  let goals=Array.isArray(d.goals)?d.goals:d.price?[{name:d.name,price:d.price,kind:'cinta'}]:null;
+  if(!goals||!goals.length)return null;
+  return{v:2,per:Math.max(0.5,+d.per||5),
+    goals:goals.slice(0,6).map((g,i)=>({name:String(g&&g.name||'Meta '+(i+1)).slice(0,40),price:Math.max(1,+(g&&g.price)||1),kind:g&&g.kind==='relogio'?'relogio':'cinta',bought:g&&okDate(g.bought)?g.bought:null})),
+    sessions:d.sessions.map(s=>({d:s.d,note:String(s.note||'').replace(/[|\n\r]/g,'/').slice(0,80),v:+s.v>0?Math.round(+s.v*100)/100:Math.max(0.5,+d.per||5)}))};
+}
+let S;try{S=normalize(JSON.parse(localStorage.getItem(LS)||'null'))||DEF()}catch(e){S=DEF()}
+const bkInfo=()=>{try{return JSON.parse(localStorage.getItem(BK)||'null')}catch(e){return null}};
+
+function calc(){
+  const per=S.per,n=S.sessions.length,saved=Math.round(S.sessions.reduce((a,s)=>a+s.v,0)*100)/100;
+  const total=S.goals.reduce((a,g)=>a+g.price,0);
+  let pot=saved,cum=0;
+  let rate=0;
+  if(n>=2){const first=Math.min(...S.sessions.map(s=>pd(s.d).getTime()));rate=n/Math.max(7,(Date.now()-first)/864e5)}
+  const goals=S.goals.map((g,i)=>{
+    const alloc=Math.min(pot,g.price);pot-=alloc;cum+=g.price;
+    const left=g.price-alloc,reached=left<=0;
+    const leftS=Math.max(0,Math.ceil((cum-saved)/per));
+    return{...g,i,alloc,left,reached,need:Math.ceil(g.price/per),leftS,
+      eta:!reached&&rate>0?Date.now()+Math.ceil(leftS/rate)*864e5:null};
+  });
+  const cur=goals.find(g=>!g.reached)||null;
+  const ready=goals.find(g=>g.reached&&!g.bought)||null;
+  return{per,n,saved,total,left:Math.max(0,total-saved),leftS:Math.max(0,Math.ceil((total-saved)/per)),extra:pot,goals,cur,ready,rate};
+}
+
+function strap(g,per){
+  const segs=Math.min(g.need,50),lit=Math.floor(g.alloc/g.price*segs+1e-9);
+  const cls=g.reached?'seg done':'seg on',mid=Math.ceil(segs/2);
+  const mk=(a,b)=>Array.from({length:b-a},(_,k)=>`<i class="${a+k<lit?cls:'seg'}"></i>`).join('');
+  const pct=Math.round(g.alloc/g.price*100);
+  const state=g.bought?`<span class="tag ok">Comprado</span>`:g.reached?`<span class="tag ok">Dinheiro completo</span>`:g.alloc>0?`<span class="tag now">A encher</span>`:'';
+  return `<div class="goal ${g.kind}${g.reached?' done-g':''}">
+    <div class="ghead"><span><b>${esc(g.name)}</b>${state}</span><span class="nums">${eur(g.alloc)} de ${eur(g.price)}</span></div>
+    <div class="strap" role="img" aria-label="${esc(g.name)}: ${pct}%"><div class="half l">${mk(0,mid)}</div>
+      <div class="pod"><div><div class="big nums">${pct}%</div><small>${g.reached?(g.bought?'comprado':'pago'):`faltam ${Math.ceil(g.left/per)} treinos`}</small></div></div>
+      <div class="half r">${mk(mid,segs)}</div></div>
+    <div class="foot"><span>Cada gomo = ${g.need>50?'≈ ':''}${eur(g.need>50?Math.round(g.price/segs*100)/100:per)}</span><span>${g.bought?'Comprado a '+esc(fmt(g.bought)):g.reached?'Já podes comprar':g.eta?'Previsão: ≈ '+longD(g.eta):`Faltam ${eur(g.left)}`}</span></div>
+  </div>`;
+}
+
+function render(){
+  const c=calc();
+  const sorted=S.sessions.map((s,i)=>({...s,i})).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.i-a.i);
+  const allDone=!c.cur;
+  const h1=c.ready?`Já podes comprar: <em>${esc(c.ready.name)}</em>`
+    :allDone?`Tudo pago: <em>${eur(c.total)}</em> em treinos`
+    :`<span class="nums">${eur(c.saved)}</span> de <span class="nums">${eur(c.total)}</span> · a seguir: ${esc(c.cur.name)}`;
+  const last=c.goals[c.goals.length-1];
+  document.getElementById('app').innerHTML=`
+  <section class="band"><div class="wrap top">
+    <h1>${h1}</h1>
+    <p class="sub">Cada treino de reforço muscular põe <b class="nums">${eur(c.per)}</b> no mealheiro. O dinheiro enche as metas por ordem: primeiro ${c.goals.map(g=>esc(g.name)).join(', depois ')}.</p>
+  </div></section>
+  <section class="field" aria-label="Progresso das metas">${c.goals.map(g=>strap(g,c.per)).join('')}</section>
+  ${c.ready?`<section class="band" style="padding-bottom:0"><div class="win"><div><h2>${esc(c.ready.name)}: dinheiro completo!</h2><p>Os ${eur(c.ready.price)} estão juntos. Já podes ir comprar; depois marca aqui${c.goals.some(g=>!g.reached)?'; os treinos seguintes continuam a encher a próxima meta':''}.</p></div><button id="bought" data-i="${c.ready.i}">Já comprei</button></div></section>`:''}
+  <section class="band">
+    ${(()=>{const b=bkInfo(),since=c.n-(b?b.n:0);return c.n>=3&&(since>=10||!b)?`<div class="remind"><span>${b?`Tens ${since} treinos novos desde a última cópia de segurança.`:'Ainda não fizeste nenhuma cópia de segurança.'} Os dados só existem neste dispositivo.</span><button class="ghost" type="button" id="bkNow">Fazer cópia agora</button></div>`:''})()}
+    <form class="add" id="f">
+      <div class="addrow"><div><label for="d">Data do treino</label><input class="in" type="date" id="d" value="${today()}" max="${today()}" required></div>
+      <div><label for="nt">Nota (opcional)</label><input class="in" id="nt" maxlength="80" placeholder="Ex.: pernas e core, 45 min"></div></div>
+      <button class="go" type="submit">+ Fiz reforço muscular · ${eur(c.per)}</button>
+    </form>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+  <section class="band" style="padding-top:0"><div class="stats">
+    <div class="stat"><div class="big nums">${eur(c.saved)}</div><span>Poupado no total</span></div>
+    <div class="stat"><div class="big nums">${eur(c.left)}</div><span>Falta para tudo</span></div>
+    <div class="stat"><div class="big nums">${c.n} <small style="font-size:18px;color:var(--mute)">/ ${Math.ceil(c.total/c.per)}</small></div><span>Treinos feitos</span></div>
+    <div class="stat"><div class="big nums" style="font-size:${last.eta?26:20}px">${allDone?'Concluído':last.eta?'≈ '+longD(last.eta):'Regista 2 treinos'}</div><span>${allDone?'As duas metas pagas':last.eta?`Tudo pago, a ${(c.rate*7).toLocaleString('pt-PT',{maximumFractionDigits:1})} treinos/semana`:'para veres a previsão'}</span></div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <h2 class="sec">Treinos registados</h2>
+    ${sorted.length?`<ul class="log">${sorted.map((s,k)=>`<li><span class="n nums">#${sorted.length-k}</span><span><b>${esc(fmt(s.d))}</b>${s.note?` <span class="note">· ${esc(s.note)}</span>`:''}</span><span class="val nums">+${eur(s.v)}</span><button class="del${pendingDel===s.i?' sure':''}" data-i="${s.i}">${pendingDel===s.i?'Confirmar':'Remover'}</button></li>`).join('')}</ul>`:`<p class="empty">Ainda não há treinos. O primeiro reforço muscular acende o primeiro gomo da cinta.</p>`}
+  </div></section>
+  <section class="band" style="padding-top:0"><details id="setd"${setOpen?' open':''}>
+    <summary>Definições das metas</summary>
+    <form id="cfg"><div class="set">
+      ${S.goals.map((g,i)=>`<h3>Meta ${i+1}</h3>
+      <div><label for="gn${i}">Nome</label><input class="in" id="gn${i}" value="${esc(g.name)}" maxlength="40"></div>
+      <div><label for="gp${i}">Preço (€)</label><input class="in" id="gp${i}" type="number" min="1" step="0.01" value="${g.price}"></div>`).join('')}
+      <h3>Contribuição</h3>
+      <div><label for="cs">Por treino (€)</label><input class="in" id="cs" type="number" min="0.5" step="0.5" value="${c.per}"></div>
+    </div>
+    <div class="row"><button class="ghost" type="submit">Guardar definições</button>${S.goals.length>1?`<button class="ghost" type="button" id="swap">Trocar a ordem das metas</button>`:''}</div></form>
+  </details></section>
+  <section class="band" style="padding-top:0"><details id="bkd"${bkOpen?' open':''}>
+    <summary>Exportar e cópia de segurança</summary>
+    <p class="sub" style="margin:0">Copia os teus registos para uma nota ou email. A cópia de segurança serve para restaurar tudo aqui, se algum dia for preciso.</p>
+    <div class="row"><button class="ghost" type="button" id="cpTxt">Copiar registos (texto)</button><button class="ghost" type="button" id="cpJs">Copiar cópia de segurança</button></div>
+    <textarea class="bk-area" id="out" readonly hidden aria-label="Texto para copiar"></textarea>
+    <label for="imp" style="margin-top:8px">Restaurar: cola aqui uma cópia de segurança</label>
+    <textarea class="bk-area" id="imp" placeholder='{"app":"mealheiro-banda", ...}'></textarea>
+    <div class="row"><button class="ghost" type="button" id="rest">Restaurar cópia</button></div>
+    <p class="bk-msg" id="bkmsg" role="status"></p>
+  </details></section>
+  <section class="band" style="padding-top:0"><details id="ghd"${ghOpen?' open':''}>
+    <summary>Ligação ao GitHub (dados.txt)</summary>
+    <p class="sub" style="margin:0">Cada treino é escrito em <a href="https://github.com/${REPO}/blob/${BRANCH}/${FILE}">${FILE}</a> no repositório ${REPO}, com o dia e o valor. Assim os dados ficam guardados lá e aparecem em qualquer dispositivo.</p>
+    <form id="ghf"><div class="set" style="grid-template-columns:minmax(0,1fr)">
+      <div><label for="tok">Token do GitHub (Contents: read and write, só neste repositório)</label><input class="in" id="tok" type="password" autocomplete="off" placeholder="${getTok()?'•••••• guardado neste dispositivo':'github_pat_…'}"></div>
+    </div><div class="row"><button class="ghost" type="submit">Guardar token</button>${getTok()?'<button class="ghost" type="button" id="tokDel">Apagar token deste dispositivo</button><button class="ghost" type="button" id="syncNow">Sincronizar agora</button>':''}</div></form>
+  </details></section>
+  <section class="band" style="padding-top:0"><p class="hint" id="sync" role="status">${syncLine()}</p><p class="hint" id="inst">${installHint()}</p></section>`;
+  bind();
+}
+
+function flash(t){const m=document.getElementById('msg');if(m)m.textContent=t}
+
+function bind(){
+  const $=id=>document.getElementById(id);
+  $('f').addEventListener('submit',e=>{
+    e.preventDefault();const d=$('d').value||today();
+    const before=calc();
+    S.sessions.push({d,note:$('nt').value.trim().replace(/[|\n\r]/g,'/').slice(0,80),v:S.per});pendingDel=null;render();
+    const c=calc(),hit=c.goals.find(g=>g.reached&&!before.goals[g.i].reached);
+    flash(hit?`${hit.name}: dinheiro completo!`:c.cur?`+${eur(c.per)} · ${c.cur.name}: faltam ${eur(c.cur.left)}`:'Tudo pago!');save();
+  });
+  document.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i;
+    if(pendingDel===i){S.sessions.splice(i,1);pendingDel=null;render();flash('Treino removido.');save()}
+    else{pendingDel=i;render()}
+  }));
+  $('setd').addEventListener('toggle',e=>{setOpen=e.target.open});
+  $('bkd').addEventListener('toggle',e=>{bkOpen=e.target.open});
+  $('ghd').addEventListener('toggle',e=>{ghOpen=e.target.open});
+  $('ghf').addEventListener('submit',e=>{e.preventDefault();const t=$('tok').value.trim();if(!t)return;setTok(t);sync.msg='A ligar ao GitHub…';render();pull(true)});
+  const td=$('tokDel');if(td)td.addEventListener('click',()=>{setTok('');sync.msg='';render()});
+  const sn=$('syncNow');if(sn)sn.addEventListener('click',()=>pull(true));
+  $('cfg').addEventListener('submit',e=>{
+    e.preventDefault();
+    S.goals.forEach((g,i)=>{g.name=$('gn'+i).value.trim()||g.name;g.price=Math.max(1,+$('gp'+i).value||g.price)});
+    S.per=Math.max(0.5,+$('cs').value||5);
+    render();flash('Definições guardadas.');save();
+  });
+  const sw=$('swap');
+  if(sw)sw.addEventListener('click',()=>{S.goals.reverse();render();flash('Ordem trocada: '+S.goals.map(g=>g.name).join(' → '));save()});
+  const b=$('bought');
+  if(b)b.addEventListener('click',()=>{
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar compra';return}
+    const g=S.goals[+b.dataset.i];g.bought=today();render();flash(`Parabéns pela compra: ${g.name}!`);save();
+  });
+  const bm=t=>{$('bkmsg').textContent=t};
+  const out=$('out');
+  async function copy(text,label){
+    out.hidden=true;
+    try{await navigator.clipboard.writeText(text);bm(label+' copiada. Cola-a onde quiseres.')}
+    catch(e){out.value=text;out.hidden=false;out.focus();out.select();bm('Não deu para copiar sozinho: o texto está selecionado em baixo, copia-o à mão.')}
+  }
+  $('cpTxt').addEventListener('click',()=>{
+    const c=calc();
+    const list=S.sessions.map((s,i)=>({...s,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i);
+    const lines=[`Mealheiro Garmin: ${eur(c.saved)} de ${eur(c.total)} (${c.n} treinos, ${eur(c.per)} cada)`,
+      ...c.goals.map(g=>`- ${g.name}: ${eur(g.alloc)} de ${eur(g.price)}${g.bought?' · comprado a '+g.bought:g.reached?' · dinheiro completo':''}`),
+      `Exportado em ${new Date().toLocaleDateString('pt-PT')}`,'',
+      ...(list.length?list.map((s,k)=>`#${k+1} · ${fmt(s.d)} (${s.d}) · +${eur(s.v)}${s.note?' · '+s.note:''}`):['Ainda sem treinos registados.'])];
+    copy(lines.join('\n'),'Lista');
+  });
+  $('cpJs').addEventListener('click',async()=>{await copy(JSON.stringify({app:'mealheiro-banda',exportado:today(),...S}),'Cópia de segurança');try{localStorage.setItem(BK,JSON.stringify({at:today(),n:S.sessions.length}))}catch(e){}});
+  const bn=$('bkNow');if(bn)bn.addEventListener('click',()=>{bkOpen=true;render();$('bkd').scrollIntoView({behavior:'smooth',block:'start'});$('cpJs').focus()});
+  const ib=$('instBtn');if(ib)ib.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;render()});
+  const rest=$('rest');
+  rest.addEventListener('click',()=>{
+    let d;
+    try{d=JSON.parse($('imp').value)}catch(e){bm('Isto não parece uma cópia de segurança válida.');return}
+    const n=d&&d.app==='mealheiro-banda'?normalize(d):null;
+    if(!n){bm('Isto não parece uma cópia de segurança desta app.');return}
+    if(rest.dataset.sure!=='1'){rest.dataset.sure='1';rest.classList.add('bk-sure');rest.textContent=`Confirmar: substituir por ${n.sessions.length} treinos`;return}
+    S=n;pendingDel=null;render();bm('Cópia restaurada.');flash('Dados restaurados a partir da cópia de segurança.');save();
+  });
+}
+
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(DIRTY,'1')}
+  catch(e){flash('Não foi possível guardar neste dispositivo. Faz uma cópia de segurança.')}
+  schedulePush();
+}
+
+/* ---------- GitHub: dados.txt ---------- */
+const REPO='CEscorcio/mealheiro-garmin',BRANCH='main',FILE='dados.txt',TOK='mealheiro-garmin-token',DIRTY='mealheiro-garmin-dirty',SHA='mealheiro-garmin-sha';
+const API=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
+const sync={msg:'',busy:false};let pushTimer=null;
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+const getTok=()=>ls(TOK)||'';
+const setTok=t=>ls(TOK,t||null);
+const isDirty=()=>ls(DIRTY)==='1';
+function syncLine(){
+  if(sync.msg)return esc(sync.msg);
+  if(!getTok())return 'Sem token neste dispositivo: vês os dados do GitHub, mas os treinos novos ficam só aqui até juntares o token.';
+  return isDirty()?'Há alterações por enviar para o GitHub.':'Sincronizado com o GitHub.';
+}
+function setSync(m){sync.msg=m;const e=document.getElementById('sync');if(e)e.textContent=m||syncLine()}
+const num=v=>(Math.round(v*100)/100).toFixed(2).replace(/\.00$/,'').replace('.',',');
+function toTxt(){
+  const L=['# Mealheiro Garmin: um treino de reforço muscular por linha','# formato: data | valor | nota',`# por treino: ${num(S.per)} €`];
+  S.goals.forEach((g,i)=>L.push(`# meta ${i+1}: ${g.name} | ${num(g.price)} € | ${g.bought?'comprado '+g.bought:'por comprar'}`));
+  L.push('');
+  S.sessions.map((s,i)=>({...s,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i)
+    .forEach(s=>L.push(`${s.d} | ${num(s.v)} €${s.note?' | '+s.note:''}`));
+  const tot=S.sessions.reduce((a,s)=>a+s.v,0);
+  L.push('',`# total: ${S.sessions.length} treinos, ${num(tot)} €`);
+  return L.join('\n')+'\n';
+}
+function fromTxt(t){
+  const d={per:S.per,goals:[],sessions:[]};
+  for(const raw of t.split(/\r?\n/)){
+    const l=raw.trim();if(!l)continue;
+    let m;
+    if((m=l.match(/^#\s*por treino:\s*([\d.,]+)/i)))d.per=+m[1].replace(',','.');
+    else if((m=l.match(/^#\s*meta\s*\d+:\s*(.*?)\s*\|\s*([\d.,]+)\s*€?\s*\|\s*(.*)$/i))){const b=m[3].match(/\d{4}-\d{2}-\d{2}/);d.goals.push({name:m[1],price:+m[2].replace(',','.'),kind:/rel[oó]gio/i.test(m[1])?'relogio':'cinta',bought:b?b[0]:null})}
+    else if((m=l.match(/^(\d{4}-\d{2}-\d{2})\s*\|\s*([\d.,]+)\s*€?\s*(?:\|\s*(.*))?$/)))d.sessions.push({d:m[1],v:+m[2].replace(',','.'),note:m[3]||''});
+  }
+  if(!d.goals.length)d.goals=S.goals;
+  return normalize(d);
+}
+const b64e=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const hdr=()=>{const h={'Accept':'application/vnd.github+json'};const t=getTok();if(t)h.Authorization='Bearer '+t;return h};
+async function getRemote(){
+  const r=await fetch(API+'?ref='+BRANCH+'&t='+Date.now(),{headers:hdr(),cache:'no-store'});
+  if(r.status===404)return{sha:null,text:null};
+  if(r.status===401)throw new Error('token');
+  if(!r.ok)throw new Error('http '+r.status);
+  const j=await r.json();return{sha:j.sha,text:b64d(j.content||'')};
+}
+async function pull(force){
+  if(sync.busy)return;
+  if(!navigator.onLine){setSync(getTok()&&isDirty()?'Sem internet: as alterações seguem quando voltar a ligação.':'');return}
+  sync.busy=true;
+  try{
+    const rem=await getRemote();
+    if(isDirty()){sync.busy=false;if(getTok()){ls(SHA,rem.sha||null);return push()}setSync('');return}
+    if(rem.text!==null){const n=fromTxt(rem.text);if(n){S=n;ls(LS,JSON.stringify(S));ls(SHA,rem.sha);ls(DIRTY,null);pendingDel=null;render()}}
+    else if(getTok()){sync.busy=false;ls(SHA,null);return push()}
+    setSync(force?'Sincronizado com o GitHub.':'');
+  }catch(e){setSync(e.message==='token'?'O token do GitHub não é válido ou expirou.':'Não foi possível ler os dados do GitHub agora.')}
+  sync.busy=false;
+}
+function schedulePush(){if(!getTok())return;clearTimeout(pushTimer);setSync('A guardar no GitHub…');pushTimer=setTimeout(push,1200)}
+async function push(retry){
+  if(!getTok())return;
+  if(!navigator.onLine){setSync('Sem internet: as alterações seguem quando voltar a ligação.');return}
+  if(sync.busy){schedulePush();return}
+  sync.busy=true;
+  try{
+    const last=S.sessions[S.sessions.length-1];
+    const body={message:last?`Treino ${last.d} (+${num(last.v)} €) · total ${num(S.sessions.reduce((a,s)=>a+s.v,0))} €`:'Atualiza dados',content:b64e(toTxt()),branch:BRANCH};
+    const sha=ls(SHA);if(sha)body.sha=sha;
+    const r=await fetch(API,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if((r.status===409||r.status===422)&&!retry){const rem=await getRemote();ls(SHA,rem.sha||null);sync.busy=false;return push(true)}
+    if(r.status===401||r.status===403)throw new Error('token');
+    if(!r.ok)throw new Error('http '+r.status);
+    const j=await r.json();ls(SHA,j.content&&j.content.sha);ls(DIRTY,null);
+    setSync('Guardado no GitHub às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+'.');
+  }catch(e){setSync(e.message==='token'?'O GitHub recusou o token (inválido, expirado ou sem permissão de escrita).':'Não foi possível enviar para o GitHub. Tenta «Sincronizar agora».')}
+  sync.busy=false;
+}
+addEventListener('online',()=>pull());
+
+let deferred=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function installHint(){
+  if(standalone())return 'App instalada. Os teus treinos ficam guardados neste dispositivo.';
+  if(deferred)return '<button class="ghost" type="button" id="instBtn">Instalar a app</button>';
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent))return 'Para instalar: no Safari, toca em Partilhar e depois em «Adicionar ao ecrã principal».';
+  return 'Podes instalar esta app pelo menu do browser («Instalar app» ou «Adicionar ao ecrã principal»).';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;render()});
+addEventListener('storage',e=>{if(e.key===LS){try{S=normalize(JSON.parse(e.newValue))||S;render()}catch(x){}}});
+
+render();
+pull();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
