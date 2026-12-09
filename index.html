@@ -147,7 +147,7 @@ function strap(g,per){
     <div class="strap" role="img" aria-label="${esc(g.name)}: ${pct}%"><div class="half l">${mk(0,mid)}</div>
       <div class="pod"><div><div class="big nums">${pct}%</div><small>${g.reached?(g.bought?'comprado':'pago'):`faltam ${Math.ceil(g.left/per)} treinos`}</small></div></div>
       <div class="half r">${mk(mid,segs)}</div></div>
-    <div class="foot"><span>Cada gomo = ${g.need>50?'≈ ':''}${eur(g.need>50?Math.round(g.price/segs*100)/100:per)}</span><span>${g.bought?'Comprado a '+esc(fmt(g.bought)):g.reached?'Já podes comprar':g.eta?'Previsão: ≈ '+longD(g.eta):`Faltam ${eur(g.left)}`}</span></div>
+    <div class="foot"><span>Cada segmento vale ${g.need>50?'cerca de ':''}${eur(g.need>50?Math.round(g.price/segs*100)/100:per)}</span><span>${g.bought?'Comprado a '+esc(fmt(g.bought)):g.reached?'Já podes comprar':g.eta?'Previsão: ≈ '+longD(g.eta):`Faltam ${eur(g.left)}`}</span></div>
   </div>`;
 }
 
@@ -183,7 +183,7 @@ function render(){
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap">
     <h2 class="sec">Treinos registados</h2>
-    ${sorted.length?`<ul class="log">${sorted.map((s,k)=>`<li><span class="n nums">#${sorted.length-k}</span><span><b>${esc(fmt(s.d))}</b>${s.note?` <span class="note">· ${esc(s.note)}</span>`:''}</span><span class="val nums">+${eur(s.v)}</span><button class="del${pendingDel===s.i?' sure':''}" data-i="${s.i}">${pendingDel===s.i?'Confirmar':'Remover'}</button></li>`).join('')}</ul>`:`<p class="empty">Ainda não há treinos. O primeiro reforço muscular acende o primeiro gomo da cinta.</p>`}
+    ${sorted.length?`<ul class="log">${sorted.map((s,k)=>`<li><span class="n nums">#${sorted.length-k}</span><span><b>${esc(fmt(s.d))}</b>${s.note?` <span class="note">· ${esc(s.note)}</span>`:''}</span><span class="val nums">+${eur(s.v)}</span><button class="del${pendingDel===s.i?' sure':''}" data-i="${s.i}">${pendingDel===s.i?'Confirmar':'Remover'}</button></li>`).join('')}</ul>`:`<p class="empty">Ainda não há treinos. O primeiro reforço muscular preenche o primeiro segmento da cinta.</p>`}
   </div></section>
   <section class="band" style="padding-top:0"><details id="bkd"${bkOpen?' open':''}>
     <summary>Exportar e cópia de segurança</summary>
