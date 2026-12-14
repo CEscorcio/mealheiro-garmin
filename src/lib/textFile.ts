@@ -8,8 +8,8 @@ import type { MealheiroState } from './types';
  * Ficheiro .txt do mealheiro (o teu fica na Dropbox; o exemplo está no GitHub).
  *
  *   # por treino: 5 €
- *   # meta 1: Cinta Garmin | 200 € | por comprar
- *   # meta 2: Relógio Garmin 370 | 450 € | comprado 2027-03-01
+ *   # meta 1: Cinta Polar H12 | 200 € | por comprar
+ *   # meta 2: Relógio Garmin Forerunner 570 | 450 € | comprado 2027-03-01
  *
  *   2026-11-26 | 5 € | pernas e core
  *

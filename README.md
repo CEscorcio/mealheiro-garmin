@@ -14,8 +14,8 @@ O formato lê-se e edita-se à mão:
 
 ```
 # por treino: 5 €
-# meta 1: Cinta Garmin | 200 € | por comprar
-# meta 2: Relógio Garmin 370 | 450 € | por comprar
+# meta 1: Cinta Polar H12 | 200 € | por comprar
+# meta 2: Relógio Garmin Forerunner 570 | 450 € | por comprar
 
 2026-11-26 | 5 €
 2026-12-03 | 5 € | pernas e core

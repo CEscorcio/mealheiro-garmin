@@ -5,8 +5,8 @@ export const defaultState = (): MealheiroState => ({
   v: 2,
   per: 5,
   goals: [
-    { name: 'Cinta Garmin', price: 200, kind: 'cinta', bought: null },
-    { name: 'Relógio Garmin 370', price: 450, kind: 'relogio', bought: null },
+    { name: 'Cinta Polar H12', price: 200, kind: 'cinta', bought: null },
+    { name: 'Relógio Garmin Forerunner 570', price: 450, kind: 'relogio', bought: null },
   ],
   sessions: [],
 });

@@ -22,8 +22,8 @@ describe('summarize', () => {
     expect(c.goals[0]?.reached).toBe(true);
     expect(c.goals[0]?.alloc).toBe(200);
     expect(c.goals[1]?.alloc).toBe(25);
-    expect(c.current?.name).toBe('Relógio Garmin 370');
-    expect(c.ready?.name).toBe('Cinta Garmin');
+    expect(c.current?.name).toBe('Relógio Garmin Forerunner 570');
+    expect(c.ready?.name).toBe('Cinta Polar H12');
     expect(c.left).toBe(425);
     expect(c.leftSessions).toBe(85);
   });
@@ -56,7 +56,7 @@ describe('ficheiro .txt', () => {
     const r = fromText(readFileSync(new URL('../../public/exemplo-mealheiro.txt', import.meta.url), 'utf8'));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.state.goals.map((g) => g.name)).toEqual(['Cinta Garmin', 'Relógio Garmin 370']);
+    expect(r.state.goals.map((g) => g.name)).toEqual(['Cinta Polar H12', 'Relógio Garmin Forerunner 570']);
     expect(r.state.sessions).toHaveLength(5);
     expect(summarize(r.state).saved).toBe(25);
   });
@@ -87,7 +87,7 @@ describe('ficheiro .txt', () => {
   });
 
   it('importa o dados.json e cópias antigas em JSON', () => {
-    const json = '{"por_treino": 5, "metas": [{"nome": "Cinta Garmin", "preco": 200}], "treinos": [{"data": "2026-12-08", "valor": 5}]}';
+    const json = '{"por_treino": 5, "metas": [{"nome": "Cinta Polar H12", "preco": 200}], "treinos": [{"data": "2026-12-08", "valor": 5}]}';
     expect(fromText(json).ok).toBe(true);
     const old = fromText(
       JSON.stringify({ app: 'mealheiro-banda', name: 'Banda Garmin', price: 150, per: 5, sessions: [{ d: '2026-12-07' }] }),

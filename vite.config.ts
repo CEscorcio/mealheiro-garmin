@@ -19,7 +19,7 @@ export default defineConfig({
         id: base,
         name: 'Mealheiro Garmin',
         short_name: 'Mealheiro',
-        description: '5 € por cada treino de reforço muscular até comprar a cinta e o relógio Garmin.',
+        description: '5 € por cada treino de reforço muscular até comprar a cinta Polar e o relógio Garmin.',
         lang: 'pt-PT',
         start_url: base,
         scope: base,
