@@ -44,9 +44,34 @@ Se registares treinos em dois dispositivos ao mesmo tempo, sem ligação, ganha 
 - **iPhone:** abre o endereço no Safari → Partilhar → «Adicionar ao ecrã principal».
 - **Android:** abre no Chrome → menu → «Instalar app».
 
-## Ficheiros
+## Código
 
-- `index.html`: a app inteira (HTML, CSS e JavaScript)
-- `manifest.webmanifest`: nome, cores e ícones da app instalada
-- `sw.js`: service worker para a app abrir sem internet (ao alterar a app, aumenta `VERSION`)
-- `icons/`: ícones
+React 18 + TypeScript (strict) + Vite, com `vite-plugin-pwa` para o service worker e o manifest. Classes CSS em BEM.
+
+```
+src/
+  main.tsx               arranque, registo do service worker
+  App.tsx                composição da página
+  styles.css             estilos (BEM)
+  components/            GoalStrap, ReadyBanner, SessionForm, StatsGrid, SessionLog, BackupPanel, GitHubPanel, InstallHint
+  hooks/                 useMealheiro (estado + ações), useInstallPrompt
+  lib/
+    types.ts             tipos do domínio
+    calc.ts              enchimento das metas por ordem, previsões, segmentos
+    state.ts             estado por omissão e validação (inclui formatos antigos)
+    dataFile.ts          ler/escrever dados.json e juntar com o GitHub antes de enviar
+    github.ts            API de conteúdos do GitHub
+    store.ts             estado fora do React + sincronização
+    storage.ts           localStorage (mesmas chaves da versão anterior)
+    backup.ts            exportação em texto e cópias de segurança
+    lib.test.ts          testes (vitest)
+```
+
+```bash
+npm install
+npm run dev        # http://localhost:5173/mealheiro-garmin/
+npm test
+npm run build      # gera dist/
+```
+
+O site é publicado pelo GitHub Actions (`.github/workflows/deploy.yml`) a cada push para `main` que mexa no código. Commits que só alteram o `dados.json` não voltam a publicar.
