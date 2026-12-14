@@ -10,17 +10,11 @@ export function useMealheiro() {
   const summary = useMemo(() => summarize(snap.state), [snap.state]);
 
   useEffect(() => {
-    void store.pull();
-    const onOnline = () => void store.pull();
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEYS.state) store.reloadFromStorage();
     };
-    addEventListener('online', onOnline);
     addEventListener('storage', onStorage);
-    return () => {
-      removeEventListener('online', onOnline);
-      removeEventListener('storage', onStorage);
-    };
+    return () => removeEventListener('storage', onStorage);
   }, []);
 
   const actions = useMemo(
@@ -34,16 +28,11 @@ export function useMealheiro() {
           ...s,
           goals: s.goals.map((g, i) => (i === goalIndex ? { ...g, bought: day } : g)),
         })),
-      restore: (next: MealheiroState) => store.update(() => next),
-      setToken: (t: string) => store.setToken(t),
-      clearToken: () => store.clearToken(),
-      syncNow: () => void store.pull(true),
-      markBackup: () => store.markBackup(),
+      importState: (next: MealheiroState) => store.importState(next),
+      markExported: () => store.markExported(),
     }),
     [],
   );
 
   return { ...snap, summary, actions };
 }
-
-export type MealheiroActions = ReturnType<typeof useMealheiro>['actions'];

@@ -25,7 +25,7 @@ export function StatsGrid({ summary: c }: { summary: Summary }) {
           <span className="stat__label">Treinos feitos</span>
         </div>
         <div className="stat">
-          <div className={`stat__value${eta ? ' nums' : ' stat__value--small'}`}>
+          <div className="stat__value stat__value--small">
             {allDone ? 'Concluído' : eta ? `≈ ${longDate(eta)}` : 'Regista 2 treinos'}
           </div>
           <span className="stat__label">

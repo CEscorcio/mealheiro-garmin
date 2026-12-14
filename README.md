@@ -2,42 +2,31 @@
 
 Pequena app (PWA) para juntar dinheiro com treino: cada treino de reforço muscular põe dinheiro no mealheiro, que enche as metas por ordem.
 
-## dados.json
+## Os dados: um ficheiro .txt teu
 
-Tudo vive em [`dados.json`](dados.json):
+Os treinos não ficam no GitHub. Ficam no dispositivo e num ficheiro `mealheiro-garmin.txt` que guardas onde quiseres (por exemplo na Dropbox):
 
-```json
-{
-  "por_treino": 5,
-  "metas": [
-    {"nome": "Cinta Garmin", "preco": 200, "tipo": "cinta", "comprado": null},
-    {"nome": "Relógio Garmin 370", "preco": 450, "tipo": "relogio", "comprado": null}
-  ],
-  "treinos": [
-    {"data": "2026-12-08", "valor": 5, "nota": "pernas e core"}
-  ],
-  "total": {"treinos": 1, "euros": 5}
-}
+- **Importar ficheiro:** escolhe o teu `.txt` (no iPhone, a Dropbox aparece em Ficheiros). Substitui os dados do dispositivo, depois de confirmares.
+- **Exportar ficheiro:** no telemóvel abre a folha de partilha (Guardar em Ficheiros → Dropbox); no computador descarrega o ficheiro. Guarda-o por cima do anterior.
+- A app avisa quando há **alterações por exportar**.
+
+O formato lê-se e edita-se à mão:
+
+```
+# por treino: 5 €
+# meta 1: Cinta Garmin | 200 € | por comprar
+# meta 2: Relógio Garmin 370 | 450 € | por comprar
+
+2026-11-26 | 5 €
+2026-12-03 | 5 € | pernas e core
 ```
 
-- **Metas e valor por treino:** edita-se à mão aqui no GitHub (lápis ✎ → Commit changes). A ordem das metas é a ordem em que enchem. `tipo` é `cinta` ou `relogio` (muda o desenho). `comprado` é `null` ou uma data `"AAAA-MM-DD"`.
-- **Treinos:** a app escreve-os sozinha, com um commit por alteração. Cada treino guarda o seu valor, por isso mudar `por_treino` não altera treinos antigos.
-- `total` é só informativo; a app recalcula-o.
+- `# por treino` e `# meta` definem o valor e as metas (a ordem é a ordem de enchimento; `comprado AAAA-MM-DD` marca uma compra).
+- Cada outra linha é um treino: `data | valor | nota`. O valor e a nota são opcionais; vírgula ou ponto, com ou sem €.
+- Se uma linha estiver mal escrita, a importação diz qual é e não muda nada.
 
-Se o ficheiro ficar com um erro de JSON (vírgula a mais, aspas em falta), a app avisa e não envia nada até ser corrigido.
-
-A app escreve no ficheiro através da API do GitHub, o que precisa de um token guardado no dispositivo. Sem token, a app lê o `dados.json`, mas os treinos novos ficam só nesse dispositivo até se juntar o token. Cada dispositivo guarda também uma cópia local para funcionar sem internet.
-
-### Criar o token
-
-1. [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new) (fine-grained token)
-2. Repository access: **Only select repositories** → `mealheiro-garmin`
-3. Permissions → Repository permissions → **Contents: Read and write**
-4. Gerar, copiar e colar na app em «Ligação ao GitHub (dados.txt)» → «Guardar token»
-
-O token só dá acesso a este repositório e fica guardado apenas no dispositivo onde foi colado.
-
-Se registares treinos em dois dispositivos ao mesmo tempo, sem ligação, ganha o último a enviar.
+O ficheiro [`public/exemplo-mealheiro.txt`](public/exemplo-mealheiro.txt) é um exemplo com dados fictícios (também no site, em «Ver exemplo»).
+A importação também aceita as cópias de segurança JSON e o `dados.json` das versões anteriores.
 
 ## Instalar
 
@@ -53,17 +42,17 @@ src/
   main.tsx               arranque, registo do service worker
   App.tsx                composição da página
   styles.css             estilos (BEM)
-  components/            GoalStrap, ReadyBanner, SessionForm, StatsGrid, SessionLog, BackupPanel, GitHubPanel, InstallHint
+  components/            GoalStrap, ReadyBanner, SessionForm, FilePanel, StatsGrid, SessionLog, InstallHint
   hooks/                 useMealheiro (estado + ações), useInstallPrompt
   lib/
     types.ts             tipos do domínio
     calc.ts              enchimento das metas por ordem, previsões, segmentos
     state.ts             estado por omissão e validação (inclui formatos antigos)
-    dataFile.ts          ler/escrever dados.json e juntar com o GitHub antes de enviar
-    github.ts            API de conteúdos do GitHub
-    store.ts             estado fora do React + sincronização
-    storage.ts           localStorage (mesmas chaves da versão anterior)
-    backup.ts            exportação em texto e cópias de segurança
+    textFile.ts          ler/escrever o ficheiro .txt
+    fileIO.ts            exportar (partilhar ou descarregar) e ler ficheiros
+    store.ts             estado fora do React; alterações por exportar
+    storage.ts           localStorage (mesma chave de estado da versão anterior)
+    backup.ts, dataFile.ts  importar formatos antigos (JSON)
     lib.test.ts          testes (vitest)
 ```
 
@@ -74,4 +63,4 @@ npm test
 npm run build      # gera dist/
 ```
 
-O site é publicado pelo GitHub Actions (`.github/workflows/deploy.yml`) a cada push para `main` que mexa no código. Commits que só alteram o `dados.json` não voltam a publicar.
+O site é publicado pelo GitHub Actions (`.github/workflows/deploy.yml`) a cada push para `main`.

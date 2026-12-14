@@ -1,16 +1,16 @@
 import { normalize } from './state';
 import type { MealheiroState } from './types';
 
-/** Mesmas chaves da versão anterior: quem já tem a app instalada mantém dados e token. */
+/** A chave do estado é a mesma das versões anteriores: quem já tem a app instalada mantém os dados. */
 export const KEYS = {
   state: 'mealheiro-garmin-v2',
-  backup: 'mealheiro-garmin-bk',
-  token: 'mealheiro-garmin-token',
-  dirty: 'mealheiro-garmin-dirty',
-  sha: 'mealheiro-garmin-sha',
+  /** Texto do último ficheiro exportado ou importado, para saber se há alterações por exportar. */
+  exported: 'mealheiro-garmin-exported',
+  /** Chaves da antiga sincronização com o GitHub, apagadas no arranque. */
+  legacy: ['mealheiro-garmin-token', 'mealheiro-garmin-dirty', 'mealheiro-garmin-sha', 'mealheiro-garmin-bk'],
 } as const;
 
-type Key = (typeof KEYS)[keyof typeof KEYS];
+type Key = typeof KEYS.state | typeof KEYS.exported;
 
 export function read(key: Key): string | null {
   try {
@@ -41,20 +41,11 @@ export function loadState(): MealheiroState | null {
 
 export const saveState = (s: MealheiroState): boolean => write(KEYS.state, JSON.stringify(s));
 
-export interface BackupInfo {
-  at: string;
-  n: number;
-}
-
-export function loadBackupInfo(): BackupInfo | null {
+/** O token do GitHub deixou de ser preciso: não fica guardado no dispositivo. */
+export function forgetLegacyKeys(): void {
   try {
-    const b = JSON.parse(read(KEYS.backup) ?? 'null') as BackupInfo | null;
-    return b && typeof b.n === 'number' ? b : null;
+    KEYS.legacy.forEach((k) => localStorage.removeItem(k));
   } catch {
-    return null;
+    /* sem acesso ao armazenamento */
   }
 }
-
-export const isDirty = (): boolean => read(KEYS.dirty) === '1';
-export const setDirty = (on: boolean): boolean => write(KEYS.dirty, on ? '1' : null);
-export const getToken = (): string => read(KEYS.token) ?? '';

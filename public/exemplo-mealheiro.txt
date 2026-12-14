@@ -1,0 +1,16 @@
+# Mealheiro Garmin
+# EXEMPLO com dados fictícios: copia este ficheiro, muda as metas e apaga os treinos para começares o teu.
+# Um treino de reforço muscular por linha: data | valor | nota (opcional)
+# As metas enchem por ordem. Para mudar uma meta ou o valor por treino, edita as linhas abaixo.
+
+# por treino: 5 €
+# meta 1: Cinta Garmin | 200 € | por comprar
+# meta 2: Relógio Garmin 370 | 450 € | por comprar
+
+2026-01-05 | 5 € | pernas e core
+2026-01-08 | 5 €
+2026-01-12 | 5 € | costas e ombros, 40 min
+2026-01-15 | 5 €
+2026-01-19 | 5 € | circuito em casa
+
+# total: 5 treinos, 25 €

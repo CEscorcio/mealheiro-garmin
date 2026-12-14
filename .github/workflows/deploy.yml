@@ -1,12 +1,8 @@
 name: Publicar no GitHub Pages
 
-# Corre quando o código muda. Os commits que só mexem no dados.json (feitos pela app a cada treino)
-# não voltam a publicar o site: a app lê o ficheiro diretamente da API do GitHub.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'dados.json'
   workflow_dispatch:
 
 permissions:
