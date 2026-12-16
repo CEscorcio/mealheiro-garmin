@@ -11,9 +11,4 @@ createRoot(document.getElementById('root')!).render(
 );
 
 registerSW({ immediate: true });
-
-try {
-  void navigator.storage?.persist?.();
-} catch {
-  /* sem suporte: os dados continuam guardados, só sem garantia extra */
-}
+void navigator.storage?.persist?.().catch(() => {});

@@ -4,10 +4,10 @@ Pequena app (PWA) para juntar dinheiro com treino: cada treino de reforço muscu
 
 ## Os dados: um ficheiro .txt teu
 
-Os treinos não ficam no GitHub. Ficam no dispositivo e num ficheiro `mealheiro-garmin.txt` que guardas onde quiseres (por exemplo na Dropbox):
+Os treinos ficam no telemóvel e num ficheiro `mealheiro-garmin.txt` que guardas onde quiseres (por exemplo na Dropbox). Há uma cópia em [`mealheiro-garmin.txt`](mealheiro-garmin.txt), que não é atualizada automaticamente.
 
-- **Importar ficheiro:** escolhe o teu `.txt` (no iPhone, a Dropbox aparece em Ficheiros). Substitui os dados do dispositivo, depois de confirmares.
-- **Exportar ficheiro:** no telemóvel abre a folha de partilha (Guardar em Ficheiros → Dropbox); no computador descarrega o ficheiro. Guarda-o por cima do anterior.
+- **Importar:** escolhe o teu `.txt` (no iPhone, a Dropbox aparece em Ficheiros). Substitui os dados do dispositivo, depois de confirmares.
+- **Exportar:** no telemóvel abre a folha de partilha (Guardar em Ficheiros → Dropbox); no computador descarrega o ficheiro. Guarda-o por cima do anterior.
 - A app avisa quando há **alterações por exportar**.
 
 O formato lê-se e edita-se à mão:
@@ -26,7 +26,6 @@ O formato lê-se e edita-se à mão:
 - Se uma linha estiver mal escrita, a importação diz qual é e não muda nada.
 
 O ficheiro [`public/exemplo-mealheiro.txt`](public/exemplo-mealheiro.txt) é um exemplo com dados fictícios (também no site, em «Ver exemplo»).
-A importação também aceita as cópias de segurança JSON e o `dados.json` das versões anteriores.
 
 ## Instalar
 
@@ -39,21 +38,14 @@ React 18 + TypeScript (strict) + Vite, com `vite-plugin-pwa` para o service work
 
 ```
 src/
-  main.tsx               arranque, registo do service worker
-  App.tsx                composição da página
-  styles.css             estilos (BEM)
-  components/            GoalStrap, ReadyBanner, SessionForm, FilePanel, StatsGrid, SessionLog, InstallHint
-  hooks/                 useMealheiro (estado + ações), useInstallPrompt
-  lib/
-    types.ts             tipos do domínio
-    calc.ts              enchimento das metas por ordem, previsões, segmentos
-    state.ts             estado por omissão e validação (inclui formatos antigos)
-    textFile.ts          ler/escrever o ficheiro .txt
-    fileIO.ts            exportar (partilhar ou descarregar) e ler ficheiros
-    store.ts             estado fora do React; alterações por exportar
-    storage.ts           localStorage (mesma chave de estado da versão anterior)
-    backup.ts, dataFile.ts  importar formatos antigos (JSON)
-    lib.test.ts          testes (vitest)
+  main.tsx                 arranque e service worker
+  App.tsx                  página: título, metas, botão de treino, ficheiro, lista de treinos
+  useMealheiro.ts          estado (guardado no telemóvel no mesmo formato .txt) e ações
+  mealheiro.ts             tipos, ler/escrever o .txt, contas das metas, formatação
+  components/GoalStrap.tsx uma meta desenhada como correia
+  components/FileBar.tsx   importar e exportar o ficheiro
+  styles.css               estilos (BEM)
+  mealheiro.test.ts        testes (vitest)
 ```
 
 ```bash

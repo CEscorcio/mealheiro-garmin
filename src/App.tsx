@@ -1,98 +1,135 @@
-import { useState } from 'react';
-import { FilePanel } from './components/FilePanel';
+import { useState, type FormEvent } from 'react';
+import { FileBar } from './components/FileBar';
 import { GoalStrap } from './components/GoalStrap';
-import { InstallHint } from './components/InstallHint';
-import { ReadyBanner } from './components/ReadyBanner';
-import { SessionForm } from './components/SessionForm';
-import { SessionLog } from './components/SessionLog';
-import { StatsGrid } from './components/StatsGrid';
-import { useMealheiro } from './hooks/useMealheiro';
-import { summarize } from './lib/calc';
-import { eur, today } from './lib/format';
+import { eur, shortDate, summarize, today } from './mealheiro';
+import { useMealheiro } from './useMealheiro';
 
 export function App() {
-  const { state, empty, unsaved, summary: c, actions } = useMealheiro();
+  const m = useMealheiro();
+  const { data, summary: c } = m;
+  const [d, setD] = useState(today());
+  const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
+  const [removing, setRemoving] = useState<number | null>(null);
 
-  const addSession = (d: string, note: string) => {
-    const err = actions.addSession(d, note);
-    const after = summarize({ ...state, sessions: [...state.sessions, { d, note, v: state.per }] });
-    const hit = after.goals.find((g) => g.reached && !c.goals[g.index]?.reached);
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    m.addSession(d || today(), note);
+    const after = summarize({ ...data, sessions: [...data.sessions, { d, v: data.per, note }] });
+    const done = after.goals.find((g) => g.reached && !c.goals[g.index]?.reached);
     setStatus(
-      err ??
-        (hit
-          ? `${hit.name}: dinheiro completo!`
-          : after.current
-            ? `+${eur(after.per)} · ${after.current.name}: faltam ${eur(after.current.left)}`
-            : 'Tudo pago!'),
+      done
+        ? `${done.name}: dinheiro completo!`
+        : after.current
+          ? `+${eur(data.per)} · faltam ${eur(after.current.left)} para ${after.current.name}`
+          : 'Tudo pago!',
     );
+    setNote('');
+    setD(today());
   };
 
-  const title = c.ready ? (
-    <>
-      Já podes comprar: <em>{c.ready.name}</em>
-    </>
-  ) : !c.current ? (
-    <>
-      Tudo pago: <em>{eur(c.total)}</em> em treinos
-    </>
-  ) : (
-    <>
-      <span className="nums">{eur(c.saved)}</span> de <span className="nums">{eur(c.total)}</span> · a seguir:{' '}
-      {c.current.name}
-    </>
-  );
+  const log = data.sessions.map((s, i) => ({ s, i })).sort((a, b) => b.s.d.localeCompare(a.s.d) || b.i - a.i);
 
   return (
     <main>
-      <section className="band">
-        <div className="band__inner">
-          <h1 className="hero__title">{title}</h1>
-          <p className="hero__sub">
-            Cada treino de reforço muscular põe <b className="nums">{eur(c.per)}</b> no mealheiro. O dinheiro enche as
-            metas por ordem: primeiro {c.goals.map((g) => g.name).join(', depois ')}.
-          </p>
-        </div>
-      </section>
+      <header className="band">
+        <h1 className="hero__title">
+          {c.ready ? (
+            <>
+              Já podes comprar: <em>{c.ready.name}</em>
+            </>
+          ) : c.current ? (
+            <>
+              <span className="nums">{eur(c.saved)}</span> de <span className="nums">{eur(c.total)}</span>
+            </>
+          ) : (
+            <>Tudo pago!</>
+          )}
+        </h1>
+        <p className="hero__sub">
+          {eur(data.per)} por cada treino de reforço muscular. As metas enchem por ordem.
+        </p>
+      </header>
 
-      <section className="goals" aria-label="Progresso das metas">
+      <section className="goals" aria-label="Metas">
         {c.goals.map((g) => (
-          <GoalStrap key={`${g.index}-${g.name}`} goal={g} per={c.per} />
+          <GoalStrap key={g.index} goal={g} per={data.per} />
         ))}
       </section>
 
-      {c.ready && (
-        <ReadyBanner
-          key={c.ready.index}
-          goal={c.ready}
-          moreGoalsLeft={c.goals.some((g) => !g.reached)}
-          onBought={() => {
-            const name = c.ready!.name;
-            actions.markBought(c.ready!.index, today());
-            setStatus(`Parabéns pela compra: ${name}!`);
-          }}
-        />
-      )}
-
       <section className="band">
-        <SessionForm per={c.per} status={status} onAdd={addSession} />
+        <form className="add" onSubmit={add}>
+          <button className="btn btn--primary" type="submit">
+            + Treino feito · {eur(data.per)}
+          </button>
+          <details className="add__more">
+            <summary>Outro dia ou nota</summary>
+            <div className="add__fields">
+              <label className="field">
+                <span className="field__label">Data</span>
+                <input className="field__input" type="date" value={d} max={today()} onChange={(e) => setD(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field__label">Nota</span>
+                <input
+                  className="field__input"
+                  maxLength={80}
+                  placeholder="Ex.: pernas e core"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </label>
+            </div>
+          </details>
+          <p className="status" role="status">
+            {m.saveFailed ? 'Não foi possível guardar neste telemóvel: exporta o ficheiro.' : status}
+          </p>
+        </form>
       </section>
 
-      <FilePanel
-        state={state}
-        empty={empty}
-        unsaved={unsaved}
-        onImport={actions.importState}
-        onExported={actions.markExported}
+      <FileBar
+        text={m.text}
+        isNew={m.isNew}
+        unsaved={m.unsaved}
+        hasSessions={data.sessions.length > 0}
+        onImport={m.importData}
+        onExported={m.markExported}
       />
 
-      <StatsGrid summary={c} />
-      <SessionLog
-        sessions={state.sessions}
-        onRemove={(i) => setStatus(actions.removeSession(i) ?? 'Treino removido.')}
-      />
-      <section className="band band--tight">
-        <InstallHint />
+      <section className="band">
+        <h2 className="section-title">Treinos ({data.sessions.length})</h2>
+        {log.length === 0 ? (
+          <p className="empty">Ainda sem treinos.</p>
+        ) : (
+          <ul className="log">
+            {log.map(({ s, i }) => (
+              <li className="log__item" key={i}>
+                <span>
+                  <b>{shortDate(s.d)}</b>
+                  {s.note && <span className="log__note"> · {s.note}</span>}
+                </span>
+                <span className="nums">+{eur(s.v)}</span>
+                <button
+                  type="button"
+                  className={`btn log__remove${removing === i ? ' btn--danger' : ''}`}
+                  onClick={() => {
+                    if (removing !== i) return setRemoving(i);
+                    m.removeSession(i);
+                    setRemoving(null);
+                    setStatus('Treino removido.');
+                  }}
+                >
+                  {removing === i ? 'Confirmar' : 'Remover'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="hint">
+          <a href={`${import.meta.env.BASE_URL}exemplo-mealheiro.txt`} target="_blank" rel="noreferrer">
+            Ver ficheiro de exemplo
+          </a>
+        </p>
       </section>
     </main>
   );
