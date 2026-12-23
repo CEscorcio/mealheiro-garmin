@@ -32,25 +32,6 @@ export function App() {
 
   return (
     <main>
-      <header className="band">
-        <h1 className="hero__title">
-          {c.ready ? (
-            <>
-              Já podes comprar: <em>{c.ready.name}</em>
-            </>
-          ) : c.current ? (
-            <>
-              <span className="nums">{eur(c.saved)}</span> de <span className="nums">{eur(c.total)}</span>
-            </>
-          ) : (
-            <>Tudo pago!</>
-          )}
-        </h1>
-        <p className="hero__sub">
-          {eur(data.per)} por cada treino de reforço muscular. As metas enchem por ordem.
-        </p>
-      </header>
-
       <section className="goals" aria-label="Metas">
         {c.goals.map((g) => (
           <GoalStrap key={g.index} goal={g} per={data.per} />
